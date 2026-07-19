@@ -1,0 +1,24 @@
+{
+  "name": "avtoschoole-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Xorazm.PravaUz - backend (NestJS) monorepo",
+  "workspaces": [
+    "backend",
+    "packages/shared"
+  ],
+  "scripts": {
+    "shared:build": "npm run build -w packages/shared",
+    "dev": "npm run start:dev -w backend",
+    "build": "npm run shared:build && npm run build -w backend",
+    "start:prod": "npm run start:prod -w backend",
+    "seed": "npm run seed -w backend",
+    "seed:prod": "npm run seed:prod -w backend",
+    "migration:run": "npm run migration:run -w backend",
+    "migration:run:prod": "npm run migration:run:prod -w backend",
+    "lint": "npm run lint -w backend"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

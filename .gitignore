@@ -1,0 +1,27 @@
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+.env
+.env.*
+!.env.example
+
+*.log
+npm-debug.log*
+
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Personal/local Claude Code settings - .claude/settings.json (shared project config) is committed
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+
+.DS_Store
+Thumbs.db
+
+# Uploaded files (report/note/insurance photos, avatars) - user data, not source
+backend/uploads/*
+!backend/uploads/.gitkeep

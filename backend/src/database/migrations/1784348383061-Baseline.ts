@@ -1,0 +1,121 @@
+import { MigrationInterface, QueryRunner } from "typeorm";
+
+export class Baseline1784348383061 implements MigrationInterface {
+    name = 'Baseline1784348383061'
+
+    public async up(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`);
+        await queryRunner.query(`CREATE TABLE "audit_logs" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "actorId" uuid NOT NULL, "action" character varying NOT NULL, "targetType" character varying NOT NULL, "targetId" uuid, "metadata" jsonb, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_1bb179d048bbc581caa3b013439" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE INDEX "IDX_2dc33f7f3c22e2e7badafca1d1" ON "audit_logs" ("actorId") `);
+        await queryRunner.query(`CREATE TYPE "public"."users_role_enum" AS ENUM('superadmin', 'teacher', 'student')`);
+        await queryRunner.query(`CREATE TYPE "public"."users_language_enum" AS ENUM('uz', 'ru', 'en')`);
+        await queryRunner.query(`CREATE TABLE "users" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "fullName" character varying NOT NULL, "phone" character varying NOT NULL, "passwordHash" character varying NOT NULL, "plainPassword" text, "role" "public"."users_role_enum" NOT NULL, "isActive" boolean NOT NULL DEFAULT true, "language" "public"."users_language_enum" NOT NULL DEFAULT 'uz', "createdById" uuid, "avatarFilename" character varying, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_a3ffb1c0c8416b9fc6f907b7433" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE UNIQUE INDEX "IDX_a000cca60bcf04454e72769949" ON "users" ("phone") `);
+        await queryRunner.query(`CREATE TYPE "public"."groups_status_enum" AS ENUM('active', 'finished')`);
+        await queryRunner.query(`CREATE TABLE "groups" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "name" character varying NOT NULL, "category" character varying NOT NULL DEFAULT 'B', "totalAmount" numeric(12,2) NOT NULL, "teacherId" uuid NOT NULL, "status" "public"."groups_status_enum" NOT NULL DEFAULT 'active', "startDate" date NOT NULL, "endDate" date, "telegramLink" character varying, "instagramLink" character varying, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_659d1483316afb28afd3a90646e" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE INDEX "IDX_e63173ac43b478c2fc0cc20ac3" ON "groups" ("teacherId") `);
+        await queryRunner.query(`CREATE TYPE "public"."group_students_status_enum" AS ENUM('active', 'removed')`);
+        await queryRunner.query(`CREATE TABLE "group_students" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "groupId" uuid NOT NULL, "studentId" uuid NOT NULL, "status" "public"."group_students_status_enum" NOT NULL DEFAULT 'active', "totalAmount" numeric(12,2) NOT NULL, "joinedAt" TIMESTAMP NOT NULL DEFAULT now(), "removedAt" TIMESTAMP, "removedReason" character varying, CONSTRAINT "PK_cd596d1c8176853f748dc44af4b" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE INDEX "IDX_db9a438a218989ecaa69acc225" ON "group_students" ("groupId") `);
+        await queryRunner.query(`CREATE TYPE "public"."student_transfers_direction_enum" AS ENUM('given', 'received')`);
+        await queryRunner.query(`CREATE TABLE "student_transfers" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "teacherId" uuid NOT NULL, "direction" "public"."student_transfers_direction_enum" NOT NULL, "branchName" character varying NOT NULL, "groupStudentId" uuid NOT NULL, "date" date NOT NULL, "note" character varying, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_a5c3b6c61199784501930784735" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE INDEX "IDX_c09d70c0ca586dff3248e295a6" ON "student_transfers" ("teacherId") `);
+        await queryRunner.query(`CREATE INDEX "IDX_e0b4b1603c13c6f2df4bf816d5" ON "student_transfers" ("groupStudentId") `);
+        await queryRunner.query(`CREATE INDEX "IDX_d4b58c764cc7e867360a8ec63c" ON "student_transfers" ("date") `);
+        await queryRunner.query(`CREATE TABLE "schedule_entries" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "groupId" uuid NOT NULL, "date" date NOT NULL, "startTime" character varying(5) NOT NULL, "endTime" character varying(5) NOT NULL, "topic" character varying, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_bfe848ea36c4b3d8a4b18ec82aa" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE INDEX "IDX_5c5c9564d4134405a137d1f795" ON "schedule_entries" ("groupId") `);
+        await queryRunner.query(`CREATE INDEX "IDX_53f4f0b65e6ea95ad9ea0ad573" ON "schedule_entries" ("date") `);
+        await queryRunner.query(`CREATE TABLE "reports" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "teacherId" uuid NOT NULL, "date" date NOT NULL, "note" text, "images" text NOT NULL DEFAULT '', "createdAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_d9013193989303580053c0b5ef6" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE INDEX "IDX_4fee1472d61b19e412a2e3788c" ON "reports" ("teacherId") `);
+        await queryRunner.query(`CREATE INDEX "IDX_4a38d69bbe215ed34f39cd2d81" ON "reports" ("date") `);
+        await queryRunner.query(`CREATE TYPE "public"."notifications_type_enum" AS ENUM('debt_reminder', 'group_ending', 'insurance_expiring', 'payment_received')`);
+        await queryRunner.query(`CREATE TABLE "notifications" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "userId" uuid NOT NULL, "type" "public"."notifications_type_enum" NOT NULL, "message" character varying NOT NULL, "relatedId" uuid, "isRead" boolean NOT NULL DEFAULT false, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_6a72c3c0f683f6462415e653c3a" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE INDEX "IDX_692a909ee0fa9383e7859f9b40" ON "notifications" ("userId") `);
+        await queryRunner.query(`CREATE TABLE "notes" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "teacherId" uuid NOT NULL, "title" character varying, "content" text NOT NULL, "images" text NOT NULL DEFAULT '', "createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_af6206538ea96c4e77e9f400c3d" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE INDEX "IDX_9a4f7a26a7002ce13aef6347d9" ON "notes" ("teacherId") `);
+        await queryRunner.query(`CREATE TABLE "insurance_records" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "teacherId" uuid NOT NULL, "insuredAt" date NOT NULL, "expiresAt" date NOT NULL, "phone" character varying NOT NULL, "fullName" character varying NOT NULL, "carBrand" character varying NOT NULL, "plateNumber" character varying NOT NULL, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_2344a4f4c2f4220ac5117abcfe4" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE INDEX "IDX_cf2dce260870b01b533ef2138f" ON "insurance_records" ("teacherId") `);
+        await queryRunner.query(`CREATE INDEX "IDX_94f6d7d4e803f49d8dc75416b1" ON "insurance_records" ("expiresAt") `);
+        await queryRunner.query(`CREATE TYPE "public"."cashflow_entries_type_enum" AS ENUM('income', 'expense')`);
+        await queryRunner.query(`CREATE TABLE "cashflow_entries" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "teacherId" uuid NOT NULL, "type" "public"."cashflow_entries_type_enum" NOT NULL, "amount" numeric(12,2) NOT NULL, "date" date NOT NULL, "note" character varying, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_ef49da626ba1a6ad23533f79479" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE INDEX "IDX_06068f37f3ac5d9749a1cf7012" ON "cashflow_entries" ("teacherId") `);
+        await queryRunner.query(`CREATE INDEX "IDX_6ff130953f4aebb494785c7132" ON "cashflow_entries" ("date") `);
+        await queryRunner.query(`CREATE TYPE "public"."payment_transactions_method_enum" AS ENUM('cash', 'card')`);
+        await queryRunner.query(`CREATE TABLE "payment_transactions" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "groupStudentId" uuid NOT NULL, "amount" numeric(12,2) NOT NULL, "method" "public"."payment_transactions_method_enum" NOT NULL, "recordedById" uuid NOT NULL, "note" character varying, "paidAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_d32b3c6b0d2c1d22604cbcc8c49" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE INDEX "IDX_e8726843625559c0d2a8841d49" ON "payment_transactions" ("groupStudentId") `);
+        await queryRunner.query(`CREATE TABLE "refresh_tokens" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "userId" uuid NOT NULL, "expiresAt" TIMESTAMP NOT NULL, "revoked" boolean NOT NULL DEFAULT false, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "PK_7d8bee0204106019488c4c50ffa" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE INDEX "IDX_610102b60fea1455310ccd299d" ON "refresh_tokens" ("userId") `);
+        await queryRunner.query(`ALTER TABLE "groups" ADD CONSTRAINT "FK_e63173ac43b478c2fc0cc20ac39" FOREIGN KEY ("teacherId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "group_students" ADD CONSTRAINT "FK_db9a438a218989ecaa69acc225e" FOREIGN KEY ("groupId") REFERENCES "groups"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "group_students" ADD CONSTRAINT "FK_673797eb80fe17fe53d74ae049b" FOREIGN KEY ("studentId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "student_transfers" ADD CONSTRAINT "FK_c09d70c0ca586dff3248e295a66" FOREIGN KEY ("teacherId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "student_transfers" ADD CONSTRAINT "FK_e0b4b1603c13c6f2df4bf816d5d" FOREIGN KEY ("groupStudentId") REFERENCES "group_students"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "schedule_entries" ADD CONSTRAINT "FK_5c5c9564d4134405a137d1f795b" FOREIGN KEY ("groupId") REFERENCES "groups"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "reports" ADD CONSTRAINT "FK_4fee1472d61b19e412a2e3788cb" FOREIGN KEY ("teacherId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "notifications" ADD CONSTRAINT "FK_692a909ee0fa9383e7859f9b406" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "notes" ADD CONSTRAINT "FK_9a4f7a26a7002ce13aef6347d9f" FOREIGN KEY ("teacherId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "insurance_records" ADD CONSTRAINT "FK_cf2dce260870b01b533ef2138f3" FOREIGN KEY ("teacherId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "cashflow_entries" ADD CONSTRAINT "FK_06068f37f3ac5d9749a1cf70121" FOREIGN KEY ("teacherId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "payment_transactions" ADD CONSTRAINT "FK_e8726843625559c0d2a8841d493" FOREIGN KEY ("groupStudentId") REFERENCES "group_students"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "payment_transactions" ADD CONSTRAINT "FK_f27381c205f22fd334edc54f11a" FOREIGN KEY ("recordedById") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "refresh_tokens" ADD CONSTRAINT "FK_610102b60fea1455310ccd299de" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION`);
+    }
+
+    public async down(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`ALTER TABLE "refresh_tokens" DROP CONSTRAINT "FK_610102b60fea1455310ccd299de"`);
+        await queryRunner.query(`ALTER TABLE "payment_transactions" DROP CONSTRAINT "FK_f27381c205f22fd334edc54f11a"`);
+        await queryRunner.query(`ALTER TABLE "payment_transactions" DROP CONSTRAINT "FK_e8726843625559c0d2a8841d493"`);
+        await queryRunner.query(`ALTER TABLE "cashflow_entries" DROP CONSTRAINT "FK_06068f37f3ac5d9749a1cf70121"`);
+        await queryRunner.query(`ALTER TABLE "insurance_records" DROP CONSTRAINT "FK_cf2dce260870b01b533ef2138f3"`);
+        await queryRunner.query(`ALTER TABLE "notes" DROP CONSTRAINT "FK_9a4f7a26a7002ce13aef6347d9f"`);
+        await queryRunner.query(`ALTER TABLE "notifications" DROP CONSTRAINT "FK_692a909ee0fa9383e7859f9b406"`);
+        await queryRunner.query(`ALTER TABLE "reports" DROP CONSTRAINT "FK_4fee1472d61b19e412a2e3788cb"`);
+        await queryRunner.query(`ALTER TABLE "schedule_entries" DROP CONSTRAINT "FK_5c5c9564d4134405a137d1f795b"`);
+        await queryRunner.query(`ALTER TABLE "student_transfers" DROP CONSTRAINT "FK_e0b4b1603c13c6f2df4bf816d5d"`);
+        await queryRunner.query(`ALTER TABLE "student_transfers" DROP CONSTRAINT "FK_c09d70c0ca586dff3248e295a66"`);
+        await queryRunner.query(`ALTER TABLE "group_students" DROP CONSTRAINT "FK_673797eb80fe17fe53d74ae049b"`);
+        await queryRunner.query(`ALTER TABLE "group_students" DROP CONSTRAINT "FK_db9a438a218989ecaa69acc225e"`);
+        await queryRunner.query(`ALTER TABLE "groups" DROP CONSTRAINT "FK_e63173ac43b478c2fc0cc20ac39"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_610102b60fea1455310ccd299d"`);
+        await queryRunner.query(`DROP TABLE "refresh_tokens"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_e8726843625559c0d2a8841d49"`);
+        await queryRunner.query(`DROP TABLE "payment_transactions"`);
+        await queryRunner.query(`DROP TYPE "public"."payment_transactions_method_enum"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_6ff130953f4aebb494785c7132"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_06068f37f3ac5d9749a1cf7012"`);
+        await queryRunner.query(`DROP TABLE "cashflow_entries"`);
+        await queryRunner.query(`DROP TYPE "public"."cashflow_entries_type_enum"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_94f6d7d4e803f49d8dc75416b1"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_cf2dce260870b01b533ef2138f"`);
+        await queryRunner.query(`DROP TABLE "insurance_records"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_9a4f7a26a7002ce13aef6347d9"`);
+        await queryRunner.query(`DROP TABLE "notes"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_692a909ee0fa9383e7859f9b40"`);
+        await queryRunner.query(`DROP TABLE "notifications"`);
+        await queryRunner.query(`DROP TYPE "public"."notifications_type_enum"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_4a38d69bbe215ed34f39cd2d81"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_4fee1472d61b19e412a2e3788c"`);
+        await queryRunner.query(`DROP TABLE "reports"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_53f4f0b65e6ea95ad9ea0ad573"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_5c5c9564d4134405a137d1f795"`);
+        await queryRunner.query(`DROP TABLE "schedule_entries"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_d4b58c764cc7e867360a8ec63c"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_e0b4b1603c13c6f2df4bf816d5"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_c09d70c0ca586dff3248e295a6"`);
+        await queryRunner.query(`DROP TABLE "student_transfers"`);
+        await queryRunner.query(`DROP TYPE "public"."student_transfers_direction_enum"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_db9a438a218989ecaa69acc225"`);
+        await queryRunner.query(`DROP TABLE "group_students"`);
+        await queryRunner.query(`DROP TYPE "public"."group_students_status_enum"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_e63173ac43b478c2fc0cc20ac3"`);
+        await queryRunner.query(`DROP TABLE "groups"`);
+        await queryRunner.query(`DROP TYPE "public"."groups_status_enum"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_a000cca60bcf04454e72769949"`);
+        await queryRunner.query(`DROP TABLE "users"`);
+        await queryRunner.query(`DROP TYPE "public"."users_language_enum"`);
+        await queryRunner.query(`DROP TYPE "public"."users_role_enum"`);
+        await queryRunner.query(`DROP INDEX "public"."IDX_2dc33f7f3c22e2e7badafca1d1"`);
+        await queryRunner.query(`DROP TABLE "audit_logs"`);
+    }
+
+}

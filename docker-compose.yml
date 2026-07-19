@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: avtoschoole-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-avtoschoole}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      POSTGRES_DB: ${DB_NAME:-avtoschoole}
+    volumes:
+      - avtoschoole_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-avtoschoole}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - avtoschoole-net
+
+  backend:
+    build: .
+    image: avtoschoole-backend:latest
+    container_name: avtoschoole-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: ${DB_USERNAME:-avtoschoole}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      DB_NAME: ${DB_NAME:-avtoschoole}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET is required}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required}
+      JWT_ACCESS_EXPIRES_IN: ${JWT_ACCESS_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-30d}
+      SEED_SUPERADMIN_PHONE: ${SEED_SUPERADMIN_PHONE:-+998901112233}
+      SEED_SUPERADMIN_PASSWORD: ${SEED_SUPERADMIN_PASSWORD:-}
+      SEED_SUPERADMIN_NAME: ${SEED_SUPERADMIN_NAME:-Superadmin}
+      SEED_TEACHER_PHONE: ${SEED_TEACHER_PHONE:-+998900000000}
+      SEED_TEACHER_PASSWORD: ${SEED_TEACHER_PASSWORD:-}
+      SEED_TEACHER_NAME: ${SEED_TEACHER_NAME:-O'qituvchi}
+    volumes:
+      - avtoschoole_uploads:/app/backend/uploads
+    # No host port published - only the frontend's nginx (on the shared external
+    # network below) talks to this container, by its service name "backend".
+    networks:
+      - avtoschoole-net
+
+networks:
+  # Created once on the VPS with `docker network create avtoschoole-net` (see DEPLOYMENT.md) -
+  # shared with the sibling frontend/nginx stack so it can reverse-proxy to this backend.
+  avtoschoole-net:
+    external: true
+
+volumes:
+  avtoschoole_pg_data:
+  avtoschoole_uploads:

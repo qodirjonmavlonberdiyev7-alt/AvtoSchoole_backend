@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: avtoschoole-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: avtoschoole
+      POSTGRES_PASSWORD: avtoschoole
+      POSTGRES_DB: avtoschoole
+    ports:
+      - "5433:5432"
+    volumes:
+      - avtoschoole_pg_data_dev:/var/lib/postgresql/data
+
+volumes:
+  avtoschoole_pg_data_dev:
