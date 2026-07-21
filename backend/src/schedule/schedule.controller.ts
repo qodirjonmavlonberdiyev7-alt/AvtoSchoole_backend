@@ -10,43 +10,36 @@ import { UpdateScheduleEntryDto } from './dto/update-schedule-entry.dto';
 
 @ApiTags('schedule')
 @ApiBearerAuth()
-@Controller('groups/:groupId/schedule')
+@Controller('schedule')
 export class ScheduleController {
   constructor(private readonly scheduleService: ScheduleService) {}
 
   @Post()
   @Roles(Role.TEACHER)
-  addEntry(
-    @Param('groupId', ParseUUIDPipe) groupId: string,
-    @Body() dto: CreateScheduleEntryDto,
-    @CurrentUser() currentUser: AuthenticatedUser,
-  ) {
-    return this.scheduleService.addEntry(groupId, dto, currentUser);
+  addEntry(@Body() dto: CreateScheduleEntryDto, @CurrentUser() currentUser: AuthenticatedUser) {
+    return this.scheduleService.addEntry(dto, currentUser);
   }
 
-  @Get()
-  listForGroup(@Param('groupId', ParseUUIDPipe) groupId: string, @CurrentUser() currentUser: AuthenticatedUser) {
-    return this.scheduleService.listForGroup(groupId, currentUser);
+  /** One shared schedule for the teacher (and, read-only, for their students) - not per-group. */
+  @Get('my')
+  @Roles(Role.TEACHER, Role.STUDENT)
+  listMine(@CurrentUser() currentUser: AuthenticatedUser) {
+    return this.scheduleService.listMine(currentUser);
   }
 
   @Patch(':entryId')
   @Roles(Role.TEACHER)
   updateEntry(
-    @Param('groupId', ParseUUIDPipe) groupId: string,
     @Param('entryId', ParseUUIDPipe) entryId: string,
     @Body() dto: UpdateScheduleEntryDto,
     @CurrentUser() currentUser: AuthenticatedUser,
   ) {
-    return this.scheduleService.updateEntry(groupId, entryId, dto, currentUser);
+    return this.scheduleService.updateEntry(entryId, dto, currentUser);
   }
 
   @Delete(':entryId')
   @Roles(Role.TEACHER)
-  removeEntry(
-    @Param('groupId', ParseUUIDPipe) groupId: string,
-    @Param('entryId', ParseUUIDPipe) entryId: string,
-    @CurrentUser() currentUser: AuthenticatedUser,
-  ) {
-    return this.scheduleService.removeEntry(groupId, entryId, currentUser);
+  removeEntry(@Param('entryId', ParseUUIDPipe) entryId: string, @CurrentUser() currentUser: AuthenticatedUser) {
+    return this.scheduleService.removeEntry(entryId, currentUser);
   }
 }
